@@ -7,6 +7,7 @@ import { UserEntity } from './entities/user.entity.js';
   providers: [UsersService],
   imports: [
     TypeOrmModule.forFeature([UserEntity])
-  ]
+  ],
+  exports: [UsersService]
 })
 export class UsersModule {}

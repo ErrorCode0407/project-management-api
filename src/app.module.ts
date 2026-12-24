@@ -6,6 +6,7 @@ import databaseConfig from './config/database.config.js';
 import envValidation from './config/env.validation.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from './users/users.module.js';
+import { AuthModule } from './auth/auth.module.js';
 
 @Module({
   imports: [
@@ -30,7 +31,8 @@ import { UsersModule } from './users/users.module.js';
         synchronize: false,
       })
     }),
-    UsersModule
+    UsersModule,
+    AuthModule
   ],
   controllers: [AppController],
   providers: [AppService],
