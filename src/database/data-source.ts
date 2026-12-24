@@ -1,5 +1,8 @@
 import 'dotenv/config'
 import { DataSource } from "typeorm";
+import { UserEntity } from '../users/entities/user.entity.js';
+import { CreateUsers1798117318189 } from './migrations/1798117318189-CreateUsers.js';
+import { UpdateUsersColumns1798117647222 } from './migrations/1798117647222-UpdateUsersColumns.js';
 
 
 export default new DataSource({
@@ -10,5 +13,6 @@ export default new DataSource({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
 
-  migrations: []
+  entities: [UserEntity],
+  migrations: [CreateUsers1798117318189 , UpdateUsersColumns1798117647222]
 });
