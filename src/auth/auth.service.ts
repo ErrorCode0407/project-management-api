@@ -189,6 +189,7 @@ export class AuthService {
 
     // find user active sessions
     const activeSessions = await this.refreshTokensService.findActiveSessions(user.id);
+    if (!activeSessions) throw new UnauthorizedException('you cannot access this route.');
 
     // get active session
     let matchedSession: RefreshTokenEntity | undefined;
@@ -207,8 +208,19 @@ export class AuthService {
     if (!matchedSession) throw new UnauthorizedException('you cannot access this route.');
 
     // revoke refresh token
-    await this.refreshTokensService.revokeToken(user.id, matchedSession);
+    await this.refreshTokensService.revokeToken(matchedSession);
 
+    return "Successfully logged out."
+  }
+
+  async logoutAllSessions(userPayload:JwtPayload){
+    // find the user with jwt
+    const user = await this.usersService.findById(userPayload.sub);
+    if (!user) throw new UnauthorizedException('user not found.');
+    
+    // revoke all the active sessions
+    await this.refreshTokensService.revokeAllSessions(user.id);
+    
     return "Successfully logged out."
   }
 

@@ -39,4 +39,10 @@ export class AuthController {
   ){
     return this.authService.logout(req.user , refreshTokenDto)
   }
+
+  @Post('logout-all')
+  @HttpCode(HttpStatus.OK)
+  logoutAllSessions(@Req() req: AuthenticatedRequest){
+    return this.authService.logoutAllSessions(req.user)
+  }
 }

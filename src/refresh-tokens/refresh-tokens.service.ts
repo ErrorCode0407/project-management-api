@@ -66,7 +66,7 @@ export class RefreshTokensService {
     })
   }
 
-  async revokeToken(userId: string, activeSession: RefreshTokenEntityType){
+  async revokeToken(activeSession: RefreshTokenEntityType){
     const result = await this.refreshTokenRepository.update({
       id: activeSession.id,
       revoked_at: IsNull(),
@@ -75,5 +75,15 @@ export class RefreshTokensService {
       revoked_at: new Date()
     });
     if (result.affected !== 1) throw new UnauthorizedException();
+  }
+
+  async revokeAllSessions(userId: string):Promise<void>{
+    await this.refreshTokenRepository.update({
+      user: {id: userId},
+      revoked_at: IsNull(),
+      expires_at: MoreThan(new Date())
+    },{
+      revoked_at: new Date()
+    });
   }
 }
