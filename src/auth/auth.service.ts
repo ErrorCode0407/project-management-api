@@ -14,6 +14,7 @@ import { RefreshTokensService } from '../refresh-tokens/refresh-tokens.service.j
 import type { RefreshTokenDto } from './dto/refresh-token.dto.js';
 import type { RefreshTokenEntity } from '../refresh-tokens/entities/refresh-token.entity.js';
 import type { RefreshResponse } from './interfaces/refresh-response.interface.js';
+import type { JwtPayload } from './interfaces/jwt-payload.interface.js';
 
 @Injectable()
 export class AuthService {
@@ -168,6 +169,47 @@ export class AuthService {
       audience: this.jwtConfiguration.audience,
       issuer: this.jwtConfiguration.issuer
     });
+  }
+
+  async logout(userPayload:JwtPayload , refreshTokenDto: RefreshTokenDto){
+    // verify token
+    const { sub } = await this.jwtService.verifyAsync(refreshTokenDto.refresh_token, {
+      secret: this.jwtConfiguration.refresh_token_secret,
+      issuer: this.jwtConfiguration.issuer,
+      audience: this.jwtConfiguration.audience
+    }).catch(() => {
+      throw new UnauthorizedException('you cannot access this route.');
+    });
+
+    if (userPayload.sub !== sub)  throw new UnauthorizedException('you cannot access this route.');
+
+    // find the user with jwt
+    const user = await this.usersService.findById(userPayload.sub);
+    if (!user) throw new UnauthorizedException('user not found.');
+
+    // find user active sessions
+    const activeSessions = await this.refreshTokensService.findActiveSessions(user.id);
+
+    // get active session
+    let matchedSession: RefreshTokenEntity | undefined;
+    for (const session of activeSessions) {
+      const isMatch = await this.passwordService.comparePassword(
+        refreshTokenDto.refresh_token,
+        session.token_hash,
+      );
+
+      if (isMatch) {
+        matchedSession = session;
+        break;
+      };
+    };
+
+    if (!matchedSession) throw new UnauthorizedException('you cannot access this route.');
+
+    // revoke refresh token
+    await this.refreshTokensService.revokeToken(user.id, matchedSession);
+
+    return "Successfully logged out."
   }
 
 }

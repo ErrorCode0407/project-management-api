@@ -65,4 +65,15 @@ export class RefreshTokensService {
       await entityManager.save(new_refresh_token);
     })
   }
+
+  async revokeToken(userId: string, activeSession: RefreshTokenEntityType){
+    const result = await this.refreshTokenRepository.update({
+      id: activeSession.id,
+      revoked_at: IsNull(),
+      expires_at: MoreThan(new Date())
+    },{
+      revoked_at: new Date()
+    });
+    if (result.affected !== 1) throw new UnauthorizedException();
+  }
 }

@@ -4,8 +4,8 @@ import { RegisterDto } from './dto/register.dto.js';
 import { UserResponse } from '../users/interfaces/user-response.interface.js';
 import { LoginDto } from './dto/login.dto.js';
 import { PublicRoute } from './decorators/public-route.decorator.js';
-import type { Request } from 'express';
 import { RefreshTokenDto } from './dto/refresh-token.dto.js';
+import type { AuthenticatedRequest } from './interfaces/authenticated-request.interface.js';
 
 @Controller('auth')
 export class AuthController {
@@ -29,5 +29,14 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   refresh (@Body() refreshTokenDto: RefreshTokenDto){
     return this.authService.refresh(refreshTokenDto);
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  logout(
+    @Req() req: AuthenticatedRequest,
+    @Body() refreshTokenDto: RefreshTokenDto
+  ){
+    return this.authService.logout(req.user , refreshTokenDto)
   }
 }
