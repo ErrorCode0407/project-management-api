@@ -1,4 +1,5 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { RefreshTokenEntity, type RefreshTokenEntity as RefreshTokenEntityType } from "../../refresh-tokens/entities/refresh-token.entity.js";
 
 @Entity('users')
 export class UserEntity {
@@ -34,4 +35,7 @@ export class UserEntity {
 
   @UpdateDateColumn()
   updated_at: Date;
+
+  @OneToMany(() => RefreshTokenEntity, (refreshToken) => refreshToken.user)
+  refresh_tokens: RefreshTokenEntityType[];
 }

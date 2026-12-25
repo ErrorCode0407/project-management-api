@@ -3,7 +3,7 @@ import { QueryFailedError, type Repository } from 'typeorm';
 import { UserEntity, type UserEntity as UserEntityType } from './entities/user.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { CreateUser } from './interfaces/create-user.interface.js';
-import type { UserResponse } from './interfaces/user-response.js';
+import type { UserResponse } from './interfaces/user-response.interface.js';
 
 @Injectable()
 export class UsersService {
@@ -47,5 +47,11 @@ export class UsersService {
     .addSelect('user.password_hash')
     .where('user.email = :email' , {email})
     .getOne()
+  }
+
+  async findById(userId: string){
+    return await this.usersRepository.findOneBy({
+      id: userId
+    })
   }
 }

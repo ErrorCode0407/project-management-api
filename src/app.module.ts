@@ -7,6 +7,7 @@ import envValidation from './config/env.validation.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from './users/users.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { RefreshTokensModule } from './refresh-tokens/refresh-tokens.module.js';
 
 @Module({
   imports: [
@@ -32,7 +33,8 @@ import { AuthModule } from './auth/auth.module.js';
       })
     }),
     UsersModule,
-    AuthModule
+    AuthModule,
+    RefreshTokensModule
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -13,11 +13,11 @@ export default Joi.object({
   DB_NAME: Joi.string().required(),
 
   // jwt
-  JWT_TOKEN_ACCESS_SECRET: Joi.string().required(),
-  JWT_TOKEN_REFRESH_SECRET: Joi.string().required(),
+  JWT_ACCESS_TOKEN_SECRET: Joi.string().required(),
+  JWT_REFRESH_TOKEN_SECRET: Joi.string().required(),
 
   ACCESS_TOKEN_EXPIRESIN: Joi.number().default(1800),
-  REFRESH_TOKEN_EXPIRESIN: Joi.number().default(86400),
+  REFRESH_TOKEN_EXPIRESIN: Joi.number().default(604800),
   
   JWT_TOKEN_AUDIENCE: Joi.string().required(),
   JWT_TOKEN_ISSUER: Joi.string().required()
