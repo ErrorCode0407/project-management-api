@@ -5,6 +5,9 @@ import { CreateUsers1798117318189 } from './migrations/1798117318189-CreateUsers
 import { UpdateUsersColumns1798117647222 } from './migrations/1798117647222-UpdateUsersColumns.js';
 import { RefreshTokenEntity } from '../refresh-tokens/entities/refresh-token.entity.js';
 import { CreateRefreshTokensTable1798204303874 } from './migrations/1798204303874-CreateRefreshTokensTable.js';
+import { WorkspaceEntity } from '../workspaces/entities/workspace.entity.js';
+import { WorkspaceMemberEntity } from '../workspaces/entities/workspace-member.entity.js';
+import { CreateWorkspacesAndWorkspaceMembers1798286273488 } from './migrations/1798286273488-CreateWorkspacesAndWorkspaceMembers.js';
 
 
 export default new DataSource({
@@ -15,10 +18,16 @@ export default new DataSource({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
 
-  entities: [UserEntity, RefreshTokenEntity],
+  entities: [
+    UserEntity,
+    RefreshTokenEntity,
+    WorkspaceEntity,
+    WorkspaceMemberEntity
+  ],
   migrations: [
     CreateUsers1798117318189,
     UpdateUsersColumns1798117647222,
-    CreateRefreshTokensTable1798204303874
+    CreateRefreshTokensTable1798204303874,
+    CreateWorkspacesAndWorkspaceMembers1798286273488
   ]
 });

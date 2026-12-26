@@ -1,5 +1,6 @@
 import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { RefreshTokenEntity, type RefreshTokenEntity as RefreshTokenEntityType } from "../../refresh-tokens/entities/refresh-token.entity.js";
+import { WorkspaceMemberEntity, type WorkspaceMemberEntity as WorkspaceMemberEntityType } from "../../workspaces/entities/workspace-member.entity.js";
 
 @Entity('users')
 export class UserEntity {
@@ -38,4 +39,7 @@ export class UserEntity {
 
   @OneToMany(() => RefreshTokenEntity, (refreshToken) => refreshToken.user)
   refresh_tokens: RefreshTokenEntityType[];
+
+  @OneToMany(() => WorkspaceMemberEntity, (workspaceMember) => workspaceMember.user)
+  workspace_members: WorkspaceMemberEntityType[];
 }
