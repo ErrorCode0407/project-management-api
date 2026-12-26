@@ -20,7 +20,7 @@ export class WorkspaceMemberEntity {
   @Column({
     type: "enum",
     enum: WorkspaceRole,
-    default: WorkspaceRole.VIEWER
+    default: WorkspaceRole.MEMBER
   })
   role: WorkspaceRole;
 

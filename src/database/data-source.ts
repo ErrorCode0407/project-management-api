@@ -8,6 +8,7 @@ import { CreateRefreshTokensTable1798204303874 } from './migrations/179820430387
 import { WorkspaceEntity } from '../workspaces/entities/workspace.entity.js';
 import { WorkspaceMemberEntity } from '../workspaces/entities/workspace-member.entity.js';
 import { CreateWorkspacesAndWorkspaceMembers1798286273488 } from './migrations/1798286273488-CreateWorkspacesAndWorkspaceMembers.js';
+import { UpdateWorkspaceMemberRoleDefault1798303426885 } from './migrations/1798303426885-UpdateWorkspaceMemberRoleDefault.js';
 
 
 export default new DataSource({
@@ -28,6 +29,7 @@ export default new DataSource({
     CreateUsers1798117318189,
     UpdateUsersColumns1798117647222,
     CreateRefreshTokensTable1798204303874,
-    CreateWorkspacesAndWorkspaceMembers1798286273488
+    CreateWorkspacesAndWorkspaceMembers1798286273488,
+    UpdateWorkspaceMemberRoleDefault1798303426885
   ]
 });
