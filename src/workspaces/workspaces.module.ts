@@ -4,6 +4,7 @@ import { WorkspacesService } from './workspaces.service.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { WorkspaceEntity } from './entities/workspace.entity.js';
 import { WorkspaceMemberEntity } from './entities/workspace-member.entity.js';
+import { UsersModule } from '../users/users.module.js';
 
 @Module({
   controllers: [WorkspacesController],
@@ -12,7 +13,8 @@ import { WorkspaceMemberEntity } from './entities/workspace-member.entity.js';
     TypeOrmModule.forFeature([
       WorkspaceEntity,
       WorkspaceMemberEntity
-    ])
+    ]),
+    UsersModule
   ]
 })
 export class WorkspacesModule {}
