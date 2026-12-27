@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface.js';
 import type { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UsersService } from '../users/users.service.js';
@@ -10,6 +10,7 @@ import type { CreateWorkspaceResponse } from './interfaces/create-workspace-resp
 import type { AddMemberDto } from './dto/add-member.dto.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { AddMemberResponse } from './interfaces/add-member-response.interface.js';
+import { UpdateMemberRoleDto } from './dto/update-member-role.dto.js';
 
 @Injectable()
 export class WorkspacesService {
@@ -177,5 +178,51 @@ export class WorkspacesService {
     return 'Member successfully removed from workspace.';
   }
 
+  async updateMemberRole(
+    userPayload: JwtPayload,
+    workspaceId: string,
+    memberId: string,
+    updateMEmberRoleDto: UpdateMemberRoleDto
+  ){
+    // check authenticated user or requester exist in db or not (with jwt)
+    const user = await this.usersService.findById(userPayload.sub);
+    if (!user) throw new UnauthorizedException('user not found.');
+
+    // check if workspace id is valid or not
+    const workspace = await this.findById(workspaceId);
+    if (!workspace) throw new NotFoundException('workspace by given id was not found.');
+
+    // check if requester is owner or admin of this workspace
+    const requesterMembership = await this.findWorkspaceManager(workspace.id, user.id);
+    if (!requesterMembership) throw new ForbiddenException('You do not have permission to chacnge members role.');
+
+    // find the person whom the requester intends to change his role
+    const member = await this.usersService.findById(memberId);
+    if (!member) throw new NotFoundException('member by given id was not found.');
+
+    // if user wants to change his role
+    if (user.id === member.id) throw new ForbiddenException('You cannot change your role.');
+
+    // check if member still exist in this workspace 
+    const checkMembership = await this.findMembership(workspace.id, member.id);
+    if (!checkMembership) throw new NotFoundException('user was not found in this workspace.');
+
+    // if the member role is already the same
+    if (checkMembership.role === updateMEmberRoleDto.role){
+      throw new BadRequestException('this user already have the same role.')
+    }
+
+    //  if requester role is admin and want change somone role to admin
+    if(requesterMembership.role === WorkspaceRole.ADMIN && checkMembership.role === WorkspaceRole.ADMIN){
+      throw new ForbiddenException('Admins do not have permission to change another admin role.');
+    }
+
+    // update role and save it
+    checkMembership.role = updateMEmberRoleDto.role;
+    await this.workspaceMemberRepository.save(checkMembership);
+
+
+    return 'member role has been changed successfully.'
+  }
 
 }

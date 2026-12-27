@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
 import { WorkspacesService } from './workspaces.service.js';
 import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { AddMemberDto } from './dto/add-member.dto.js';
+import { UpdateMemberRoleDto } from './dto/update-member-role.dto.js';
 
 @Controller('workspaces')
 export class WorkspacesController {
@@ -23,6 +24,16 @@ export class WorkspacesController {
     @Body() addMemberDto: AddMemberDto
   ) {
     return this.workspacesService.addMember(req.user, workspaceId, addMemberDto)
+  }
+
+  @Patch(':workspaceId/members/:memberId/role')
+  updateMemberRole(
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('memberId', ParseUUIDPipe) memberId: string,
+    @Body() updateMemberRole: UpdateMemberRoleDto,
+    @Req() req: AuthenticatedRequest,
+  ){
+    return this.workspacesService.updateMemberRole(req.user, workspaceId, memberId, updateMemberRole)
   }
 
 
