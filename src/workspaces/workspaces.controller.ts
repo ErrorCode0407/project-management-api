@@ -36,6 +36,13 @@ export class WorkspacesController {
     return this.workspacesService.updateMemberRole(req.user, workspaceId, targetUserId, updateMemberRole)
   }
 
+  @Delete(':workspaceId/members/me')
+  leaveWorkspace(
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Req() req: AuthenticatedRequest,
+  ){
+    return this.workspacesService.leaveWorkspace(req.user , workspaceId)
+  }
 
   @Delete(':workspaceId/members/:targetUserId')
   removeMember(

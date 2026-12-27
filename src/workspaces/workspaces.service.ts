@@ -215,6 +215,33 @@ export class WorkspacesService {
     return 'Member successfully removed from workspace.';
   }
 
+  async leaveWorkspace(
+    userPayload: JwtPayload,
+    workspaceId: string,
+  ){
+    // check authenticated user or requester exist in db or not (with jwt)
+    const requester = await this.usersService.findByUserId(userPayload.sub);
+
+    // check if workspace id is valid or not
+    const workspace = await this.findWorkspaceById(workspaceId);
+
+    // check if member still exist in this workspace 
+    const requesterMembership = await this.findMembership(workspace.id, requester.id);
+    if (!requesterMembership) throw new NotFoundException('you are not member of this workspace.');
+
+    if (requesterMembership.role === WorkspaceRole.OWNER)
+      throw new ForbiddenException('owner cannot leave the workspace.');
+
+    const result = await this.workspaceMemberRepository.delete({
+      user: {id: requester.id},
+      workspace: {id: workspace.id},
+    });
+
+    if (!result.affected) throw new NotFoundException('Membership was not found.');
+
+    return 'You have successfully left the workspace.';
+  }
+
   async findWorkspaceById(workspaceId: string) {
     const workspace = await this.workspaceRepository.findOneBy({ id: workspaceId });
     if (!workspace) throw new NotFoundException('workspace by given id was not found.');
