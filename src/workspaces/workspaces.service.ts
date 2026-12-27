@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface.js';
 import type { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UsersService } from '../users/users.service.js';
@@ -10,7 +10,8 @@ import type { CreateWorkspaceResponse } from './interfaces/create-workspace-resp
 import type { AddMemberDto } from './dto/add-member.dto.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { AddMemberResponse } from './interfaces/add-member-response.interface.js';
-import { UpdateMemberRoleDto } from './dto/update-member-role.dto.js';
+import type { UpdateMemberRoleDto } from './dto/update-member-role.dto.js';
+import type { UpdateMemberRoleResponse } from './interfaces/update-member-role-response.interface.js';
 
 @Injectable()
 export class WorkspacesService {
@@ -69,14 +70,9 @@ export class WorkspacesService {
     addMemberDto: AddMemberDto
   ): Promise<AddMemberResponse> {
 
-    // check authenticated user or requester exist in db or not (with jwt)
-    const requester = await this.usersService.findByUserId(userPayload.sub);
-
-    // check if workspace id is valid or not
-    const workspace = await this.findWorkspaceById(workspaceId);
-
-    // check if requester is owner or admin of this workspace
-    const requesterMembership = await this.findWorkspaceManager(workspace.id, requester.id);
+    const {
+      workspace, requesterMembership
+    } = await this.getWorkspaceManagerContext(userPayload.sub, workspaceId);
 
     // find the person whom the requester intends to add
     const targetUser = await this.usersService.findByEmail(addMemberDto.email);
@@ -118,24 +114,19 @@ export class WorkspacesService {
     workspaceId: string,
     targetUserId: string,
     updateMemberRoleDto: UpdateMemberRoleDto
-  ){
-    // check authenticated user or requester exist in db or not (with jwt)
-    const requester = await this.usersService.findByUserId(userPayload.sub);
+  ): Promise<UpdateMemberRoleResponse> {
+    const {
+      requester, workspace, requesterMembership
+    } = await this.getWorkspaceManagerContext(userPayload.sub, workspaceId);
 
-    // check if workspace id is valid or not
-    const workspace = await this.findWorkspaceById(workspaceId);
-
-    // check if requester is owner or admin of this workspace
-    const requesterMembership = await this.findWorkspaceManager(workspace.id, requester.id);
-
-    // find the person whom the requester intends to change his role
-    const targetUser = await this.usersService.findByUserId(targetUserId);
+    const {
+      targetUser, targetUserMembership
+    } = await this.getTargetMemberContext(targetUserId, workspace.id);
 
     // if user wants to change his role
     if (requester.id === targetUser.id) throw new ForbiddenException('You cannot change your role.');
 
-    // check if member still exist in this workspace 
-    const targetUserMembership = await this.findMembership(workspace.id, targetUser.id);
+    // if member still exist in this workspace 
     if (!targetUserMembership) throw new NotFoundException('user was not found in this workspace.');
 
     // if the member role is already the same
@@ -175,24 +166,18 @@ export class WorkspacesService {
     workspaceId: string,
     targetUserId: string
   ): Promise<string> {
+    const {
+      requester, workspace, requesterMembership
+    } = await this.getWorkspaceManagerContext(userPayload.sub, workspaceId);
 
-    // check authenticated user or requester exist in db or not (with jwt)
-    const requester = await this.usersService.findByUserId(userPayload.sub);
-
-    // check if workspace id is valid or not
-    const workspace = await this.findWorkspaceById(workspaceId);
-
-    // check if requester is owner or admin of this workspace
-    const requesterMembership = await this.findWorkspaceManager(workspace.id, requester.id);
-
-    // find the person whom the requester intends to remove
-    const targetUser = await this.usersService.findByUserId(targetUserId);
+    const {
+      targetUser, targetUserMembership
+    } = await this.getTargetMemberContext(targetUserId, workspace.id);
 
     // if user wants delete him self
     if (requester.id === targetUser.id) throw new ForbiddenException('You cannot remove yourself using this endpoint.');
 
-    // check if member still exist in this workspace 
-    const targetUserMembership = await this.findMembership(workspace.id, targetUser.id);
+    // if member still exist in this workspace 
     if (!targetUserMembership) throw new NotFoundException('user was not found in this workspace.');
 
     // check whether the member is not the owner
@@ -218,17 +203,17 @@ export class WorkspacesService {
   async leaveWorkspace(
     userPayload: JwtPayload,
     workspaceId: string,
-  ){
-    // check authenticated user or requester exist in db or not (with jwt)
-    const requester = await this.usersService.findByUserId(userPayload.sub);
+  ): Promise<string> {
 
-    // check if workspace id is valid or not
-    const workspace = await this.findWorkspaceById(workspaceId);
-
-    // check if member still exist in this workspace 
-    const requesterMembership = await this.findMembership(workspace.id, requester.id);
+    const {
+      requester,
+      workspace,
+      requesterMembership
+    } = await this.getWorkspaceMemberContext(userPayload.sub, workspaceId)
+    
     if (!requesterMembership) throw new NotFoundException('you are not member of this workspace.');
 
+    // if owner wants to leave
     if (requesterMembership.role === WorkspaceRole.OWNER)
       throw new ForbiddenException('owner cannot leave the workspace.');
 
@@ -259,10 +244,47 @@ export class WorkspacesService {
   };
 
   async findMembership(workspaceId: string, userId: string) {
-    return await this.workspaceMemberRepository.findOneBy({
+    return this.workspaceMemberRepository.findOneBy({
       workspace: { id: workspaceId },
       user: { id: userId },
     });
+  }
+
+  // for owner and admins => requester + workspace + requesterMembership
+  private async getWorkspaceManagerContext(userId: string, workspaceId: string){
+    const requester = await this.usersService.findByUserId(userId);
+    const workspace = await this.findWorkspaceById(workspaceId);
+    const requesterMembership = await this.findWorkspaceManager(workspace.id, requester.id);
+
+    return {
+      requester,
+      workspace,
+      requesterMembership
+    }
+  }
+
+  // targetUser + targetUserMembership
+  private async getTargetMemberContext(targetUserId: string, workspaceId: string){
+    const targetUser = await this.usersService.findByUserId(targetUserId);
+    const targetUserMembership = await this.findMembership(workspaceId, targetUser.id);
+
+    return {
+      targetUser,
+      targetUserMembership
+    }
+  }
+
+  // for all workspace members => requester + workspace + membership
+  private async getWorkspaceMemberContext(userId: string, workspaceId: string){
+    const requester = await this.usersService.findByUserId(userId);
+    const workspace = await this.findWorkspaceById(workspaceId);
+    const requesterMembership = await this.findMembership(workspace.id, requester.id);
+
+    return {
+      requester,
+      workspace,
+      requesterMembership
+    }
   }
 
 }
