@@ -26,23 +26,23 @@ export class WorkspacesController {
     return this.workspacesService.addMember(req.user, workspaceId, addMemberDto)
   }
 
-  @Patch(':workspaceId/members/:memberId/role')
+  @Patch(':workspaceId/members/:targetUserId/role')
   updateMemberRole(
     @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
-    @Param('memberId', ParseUUIDPipe) memberId: string,
+    @Param('targetUserId', ParseUUIDPipe) targetUserId: string,
     @Body() updateMemberRole: UpdateMemberRoleDto,
     @Req() req: AuthenticatedRequest,
   ){
-    return this.workspacesService.updateMemberRole(req.user, workspaceId, memberId, updateMemberRole)
+    return this.workspacesService.updateMemberRole(req.user, workspaceId, targetUserId, updateMemberRole)
   }
 
 
-  @Delete(':workspaceId/members/:memberId')
+  @Delete(':workspaceId/members/:targetUserId')
   removeMember(
     @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
-    @Param('memberId', ParseUUIDPipe) memberId: string,
+    @Param('targetUserId', ParseUUIDPipe) targetUserId: string,
     @Req() req: AuthenticatedRequest,
   ){
-    return this.workspacesService.removeMember(req.user, workspaceId, memberId)
+    return this.workspacesService.removeMember(req.user, workspaceId, targetUserId)
   }
 }

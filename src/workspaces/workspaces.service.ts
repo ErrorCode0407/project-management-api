@@ -25,34 +25,33 @@ export class WorkspacesService {
     private readonly entityManager: EntityManager
   ) { };
 
-  async createWorkspace(userPayload: JwtPayload, createWorkspaceDto: CreateWorkspaceDto): Promise<CreateWorkspaceResponse> {
+  async createWorkspace(
+    userPayload: JwtPayload,
+    createWorkspaceDto: CreateWorkspaceDto
+  ): Promise<CreateWorkspaceResponse> {
+
     // check authenticated user exist in db or not (with jwt)
-    const user = await this.usersService.findById(userPayload.sub);
-    if (!user) throw new UnauthorizedException('user not found.');
+    const requester = await this.usersService.findByUserId(userPayload.sub);
 
     // start transaction
     const newWorkspace = await this.entityManager.transaction(async (entityManager) => {
-
-      // create new workspace
+      // create new workspace and save the workspace
       const workspace = entityManager.create(WorkspaceEntity, {
         name: createWorkspaceDto.name,
       });
-
-      // save the workspace
       await entityManager.save(workspace);
 
-      // create new workspaceMember with owner and workspace
+      // create new workspaceMember with owner and workspace then save the workspaceMember
       const workspaceMember = entityManager.create(WorkspaceMemberEntity, {
         workspace,
-        user,
+        user: requester,
         role: WorkspaceRole.OWNER,
       });
-      
-      // save the workspaceMember
       await entityManager.save(workspaceMember);
 
       return workspace;
     });
+    // end transaction
 
     return {
       message: "Your workspace has been successfully created.",
@@ -64,50 +63,28 @@ export class WorkspacesService {
     };
   }
 
-  async findById(workspaceId: string) {
-    return await this.workspaceRepository.findOneBy({ id: workspaceId });
-  };
+  async addMember(
+    userPayload: JwtPayload,
+    workspaceId: string,
+    addMemberDto: AddMemberDto
+  ): Promise<AddMemberResponse> {
 
-  async findWorkspaceManager(workspaceId: string, userId: string) {
-    return await this.workspaceMemberRepository.findOneBy({
-      workspace: { id: workspaceId },
-      role: In([WorkspaceRole.OWNER, WorkspaceRole.ADMIN]),
-      user: { id: userId }
-    });
-  };
-
-  async findMembership(workspaceId: string, userId: string) {
-    return await this.workspaceMemberRepository.findOneBy({
-      workspace: { id: workspaceId },
-      user: { id: userId },
-    });
-  }
-
-  async addMember(userPayload: JwtPayload, workspaceId: string, addMemberDto: AddMemberDto): Promise<AddMemberResponse> {
     // check authenticated user or requester exist in db or not (with jwt)
-    const user = await this.usersService.findById(userPayload.sub);
-    if (!user) throw new UnauthorizedException('user not found.');
+    const requester = await this.usersService.findByUserId(userPayload.sub);
 
     // check if workspace id is valid or not
-    const workspace = await this.findById(workspaceId);
-    if (!workspace) throw new NotFoundException('workspace by given id was not found.');
+    const workspace = await this.findWorkspaceById(workspaceId);
 
     // check if requester is owner or admin of this workspace
-    const requesterMembership = await this.findWorkspaceManager(workspace.id, user.id);
-    if (!requesterMembership) throw new ForbiddenException('You do not have permission to add members.');
+    const requesterMembership = await this.findWorkspaceManager(workspace.id, requester.id);
 
     // find the person whom the requester intends to add
-    const member = await this.usersService.findByEmail(addMemberDto.email);
-    if (!member) throw new NotFoundException('member by given email was not found.');
+    const targetUser = await this.usersService.findByEmail(addMemberDto.email);
+    if (!targetUser) throw new NotFoundException('member by given email was not found.');
 
     // if the user is already a member 
-    const checkMembership = await this.findMembership(workspace.id, member.id);
-    if (checkMembership) throw new ConflictException('User is already a member of this workspace.');
-
-    // if requester want add another owner
-    if (addMemberDto.role === WorkspaceRole.OWNER){
-      throw new ForbiddenException('A workspace cannot have two owners.');
-    }
+    const targetUserMembership = await this.findMembership(workspace.id, targetUser.id);
+    if (targetUserMembership) throw new ConflictException('User is already a member of this workspace.');
 
     // if admin want add another admin
     if (addMemberDto.role === WorkspaceRole.ADMIN && requesterMembership.role === WorkspaceRole.ADMIN) {
@@ -116,7 +93,7 @@ export class WorkspacesService {
 
     // create new member
     const newMember = this.workspaceMemberRepository.create({
-      user: member,
+      user: targetUser,
       role: addMemberDto.role,
       workspace
     });
@@ -127,49 +104,109 @@ export class WorkspacesService {
     return {
       message: "Member added successfully",
       member: {
-        id: member.id,
-        username: member.username,
-        email: member.email
+        id: targetUser.id,
+        username: targetUser.username,
+        email: targetUser.email
       }
     };
+
   }
 
-  async removeMember(userPayload: JwtPayload, workspaceId: string, memberId: string):Promise<string>{
+
+  async updateMemberRole(
+    userPayload: JwtPayload,
+    workspaceId: string,
+    targetUserId: string,
+    updateMemberRoleDto: UpdateMemberRoleDto
+  ){
     // check authenticated user or requester exist in db or not (with jwt)
-    const user = await this.usersService.findById(userPayload.sub);
-    if (!user) throw new UnauthorizedException('user not found.');
+    const requester = await this.usersService.findByUserId(userPayload.sub);
 
     // check if workspace id is valid or not
-    const workspace = await this.findById(workspaceId);
-    if (!workspace) throw new NotFoundException('workspace by given id was not found.');
+    const workspace = await this.findWorkspaceById(workspaceId);
 
     // check if requester is owner or admin of this workspace
-    const requesterMembership = await this.findWorkspaceManager(workspace.id, user.id);
-    if (!requesterMembership) throw new ForbiddenException('You do not have permission to remove members.');
+    const requesterMembership = await this.findWorkspaceManager(workspace.id, requester.id);
 
-    // find the person whom the requester intends to remove
-    const member = await this.usersService.findById(memberId);
-    if (!member) throw new NotFoundException('member by given id was not found.');
+    // find the person whom the requester intends to change his role
+    const targetUser = await this.usersService.findByUserId(targetUserId);
 
-    // if user wants delete him self
-    if (user.id === member.id) throw new ForbiddenException('You cannot remove yourself using this endpoint.');
+    // if user wants to change his role
+    if (requester.id === targetUser.id) throw new ForbiddenException('You cannot change your role.');
 
     // check if member still exist in this workspace 
-    const checkMembership = await this.findMembership(workspace.id, member.id);
-    if (!checkMembership) throw new NotFoundException('user was not found in this workspace.');
+    const targetUserMembership = await this.findMembership(workspace.id, targetUser.id);
+    if (!targetUserMembership) throw new NotFoundException('user was not found in this workspace.');
+
+    // if the member role is already the same
+    if (targetUserMembership.role === updateMemberRoleDto.role){
+      throw new BadRequestException('this user already have the same role.')
+    }
+
+    // if requester role is admin
+    if (requesterMembership.role === WorkspaceRole.ADMIN){
+      // if admin want add another admin
+      if (updateMemberRoleDto.role === WorkspaceRole.ADMIN) 
+        throw new ForbiddenException('Admins do not have permission to add another admin.');
+      // if admin want change targetUser role to admin
+      if (targetUserMembership.role === WorkspaceRole.ADMIN)
+        throw new ForbiddenException('Admins do not have permission to change another admin role.');
+    }
+
+    // update role and save it
+    targetUserMembership.role = updateMemberRoleDto.role;
+    const updatedTargetUser = await this.workspaceMemberRepository.save(targetUserMembership);
+
+
+    return {
+      message: 'member role has been changed successfully.',
+      member: {
+        id: targetUser.id,
+        username: targetUser.username,
+        email: targetUser.email,
+        role: updatedTargetUser.role
+      }
+    }
+  }
+
+
+  async removeMember(
+    userPayload: JwtPayload,
+    workspaceId: string,
+    targetUserId: string
+  ): Promise<string> {
+
+    // check authenticated user or requester exist in db or not (with jwt)
+    const requester = await this.usersService.findByUserId(userPayload.sub);
+
+    // check if workspace id is valid or not
+    const workspace = await this.findWorkspaceById(workspaceId);
+
+    // check if requester is owner or admin of this workspace
+    const requesterMembership = await this.findWorkspaceManager(workspace.id, requester.id);
+
+    // find the person whom the requester intends to remove
+    const targetUser = await this.usersService.findByUserId(targetUserId);
+
+    // if user wants delete him self
+    if (requester.id === targetUser.id) throw new ForbiddenException('You cannot remove yourself using this endpoint.');
+
+    // check if member still exist in this workspace 
+    const targetUserMembership = await this.findMembership(workspace.id, targetUser.id);
+    if (!targetUserMembership) throw new NotFoundException('user was not found in this workspace.');
 
     // check whether the member is not the owner
-    if (checkMembership.role === WorkspaceRole.OWNER) {
+    if (targetUserMembership.role === WorkspaceRole.OWNER) {
       throw new ForbiddenException('You do not have permission to remove the workspace owner.');
     }
 
     // if requester role is admin
-    if(requesterMembership.role === WorkspaceRole.ADMIN && checkMembership.role === WorkspaceRole.ADMIN){
+    if(requesterMembership.role === WorkspaceRole.ADMIN && targetUserMembership.role === WorkspaceRole.ADMIN){
       throw new ForbiddenException('admins do not have permission to remove another admin.');
     }
     
     const result = await this.workspaceMemberRepository.delete({
-      user: {id: member.id},
+      user: {id: targetUser.id},
       workspace: {id: workspace.id},
     });
 
@@ -178,51 +215,27 @@ export class WorkspacesService {
     return 'Member successfully removed from workspace.';
   }
 
-  async updateMemberRole(
-    userPayload: JwtPayload,
-    workspaceId: string,
-    memberId: string,
-    updateMEmberRoleDto: UpdateMemberRoleDto
-  ){
-    // check authenticated user or requester exist in db or not (with jwt)
-    const user = await this.usersService.findById(userPayload.sub);
-    if (!user) throw new UnauthorizedException('user not found.');
-
-    // check if workspace id is valid or not
-    const workspace = await this.findById(workspaceId);
+  async findWorkspaceById(workspaceId: string) {
+    const workspace = await this.workspaceRepository.findOneBy({ id: workspaceId });
     if (!workspace) throw new NotFoundException('workspace by given id was not found.');
+    return workspace;
+  };
 
-    // check if requester is owner or admin of this workspace
-    const requesterMembership = await this.findWorkspaceManager(workspace.id, user.id);
-    if (!requesterMembership) throw new ForbiddenException('You do not have permission to chacnge members role.');
+  async findWorkspaceManager(workspaceId: string, userId: string) {
+    const workspaceManager = await this.workspaceMemberRepository.findOneBy({
+      workspace: { id: workspaceId },
+      role: In([WorkspaceRole.OWNER, WorkspaceRole.ADMIN]),
+      user: { id: userId }
+    });
+    if (!workspaceManager) throw new ForbiddenException('You do not have permission to perform this action in this workspace.');
+    return workspaceManager;
+  };
 
-    // find the person whom the requester intends to change his role
-    const member = await this.usersService.findById(memberId);
-    if (!member) throw new NotFoundException('member by given id was not found.');
-
-    // if user wants to change his role
-    if (user.id === member.id) throw new ForbiddenException('You cannot change your role.');
-
-    // check if member still exist in this workspace 
-    const checkMembership = await this.findMembership(workspace.id, member.id);
-    if (!checkMembership) throw new NotFoundException('user was not found in this workspace.');
-
-    // if the member role is already the same
-    if (checkMembership.role === updateMEmberRoleDto.role){
-      throw new BadRequestException('this user already have the same role.')
-    }
-
-    //  if requester role is admin and want change somone role to admin
-    if(requesterMembership.role === WorkspaceRole.ADMIN && checkMembership.role === WorkspaceRole.ADMIN){
-      throw new ForbiddenException('Admins do not have permission to change another admin role.');
-    }
-
-    // update role and save it
-    checkMembership.role = updateMEmberRoleDto.role;
-    await this.workspaceMemberRepository.save(checkMembership);
-
-
-    return 'member role has been changed successfully.'
+  async findMembership(workspaceId: string, userId: string) {
+    return await this.workspaceMemberRepository.findOneBy({
+      workspace: { id: workspaceId },
+      user: { id: userId },
+    });
   }
 
 }

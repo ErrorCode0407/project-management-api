@@ -98,8 +98,7 @@ export class AuthService {
     });
 
     // find the user with jwt
-    const user = await this.usersService.findById(sub);
-    if (!user) throw new UnauthorizedException('user not found.');
+    const user = await this.usersService.findByUserId(sub);
 
     // find user active sessions
     const activeSessions = await this.refreshTokensService.findActiveSessions(user.id);
@@ -184,8 +183,7 @@ export class AuthService {
     if (userPayload.sub !== sub)  throw new UnauthorizedException('you cannot access this route.');
 
     // find the user with jwt
-    const user = await this.usersService.findById(userPayload.sub);
-    if (!user) throw new UnauthorizedException('user not found.');
+    const user = await this.usersService.findByUserId(userPayload.sub);
 
     // find user active sessions
     const activeSessions = await this.refreshTokensService.findActiveSessions(user.id);
@@ -215,8 +213,7 @@ export class AuthService {
 
   async logoutAllSessions(userPayload:JwtPayload){
     // find the user with jwt
-    const user = await this.usersService.findById(userPayload.sub);
-    if (!user) throw new UnauthorizedException('user not found.');
+    const user = await this.usersService.findByUserId(userPayload.sub);
     
     // revoke all the active sessions
     await this.refreshTokensService.revokeAllSessions(user.id);

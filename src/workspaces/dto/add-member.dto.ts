@@ -1,4 +1,4 @@
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { IsEmail, IsIn, IsNotEmpty, IsOptional, MaxLength, MinLength } from "class-validator";
 import { WorkspaceRole } from "../enums/workspace-role.enum.js";
 
 export class AddMemberDto{
@@ -8,7 +8,11 @@ export class AddMemberDto{
   @MaxLength(254)
   email: string;
 
-  @IsEnum(WorkspaceRole)
+  @IsIn([
+    WorkspaceRole.ADMIN,
+    WorkspaceRole.MEMBER,
+    WorkspaceRole.VIEWER,
+  ])
   @IsOptional()
   role?: WorkspaceRole
 }
