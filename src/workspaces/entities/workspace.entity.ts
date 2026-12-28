@@ -1,5 +1,6 @@
 import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { WorkspaceMemberEntity, type WorkspaceMemberEntity as WorkspaceMemberEntityType } from "./workspace-member.entity.js";
+import { ProjectEntity, type ProjectEntity as ProjectEntityType } from "../../projects/entities/project.entity.js";
 
 @Entity('workspaces')
 export class WorkspaceEntity {
@@ -21,4 +22,7 @@ export class WorkspaceEntity {
 
   @OneToMany(() => WorkspaceMemberEntity, (workspaceMember) => workspaceMember.workspace)
   members: WorkspaceMemberEntityType[];
+
+  @OneToMany(() => ProjectEntity, (project) => project.workspace)
+  projects: ProjectEntityType[];
 }

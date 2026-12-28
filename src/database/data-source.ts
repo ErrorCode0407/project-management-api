@@ -10,6 +10,8 @@ import { WorkspaceMemberEntity } from '../workspaces/entities/workspace-member.e
 import { CreateWorkspacesAndWorkspaceMembers1798286273488 } from './migrations/1798286273488-CreateWorkspacesAndWorkspaceMembers.js';
 import { UpdateWorkspaceMemberRoleDefault1798303426885 } from './migrations/1798303426885-UpdateWorkspaceMemberRoleDefault.js';
 import { RestoreWorkspaceOwnerIndex1798352881098 } from './migrations/1798352881098-RestoreWorkspaceOwnerIndex.js';
+import { ProjectEntity } from '../projects/entities/project.entity.js';
+import { CreateProjectsTable1798459131079 } from './migrations/1798459131079-CreateProjectsTable.js';
 
 
 export default new DataSource({
@@ -24,7 +26,8 @@ export default new DataSource({
     UserEntity,
     RefreshTokenEntity,
     WorkspaceEntity,
-    WorkspaceMemberEntity
+    WorkspaceMemberEntity,
+    ProjectEntity
   ],
   migrations: [
     CreateUsers1798117318189,
@@ -32,6 +35,7 @@ export default new DataSource({
     CreateRefreshTokensTable1798204303874,
     CreateWorkspacesAndWorkspaceMembers1798286273488,
     UpdateWorkspaceMemberRoleDefault1798303426885,
-    RestoreWorkspaceOwnerIndex1798352881098
+    RestoreWorkspaceOwnerIndex1798352881098,
+    CreateProjectsTable1798459131079
   ]
 });

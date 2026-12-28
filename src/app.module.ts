@@ -9,6 +9,7 @@ import { UsersModule } from './users/users.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { RefreshTokensModule } from './refresh-tokens/refresh-tokens.module.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
+import { ProjectsModule } from './projects/projects.module.js';
 
 @Module({
   imports: [
@@ -36,7 +37,8 @@ import { WorkspacesModule } from './workspaces/workspaces.module.js';
     UsersModule,
     AuthModule,
     RefreshTokensModule,
-    WorkspacesModule
+    WorkspacesModule,
+    ProjectsModule
   ],
   controllers: [AppController],
   providers: [AppService],
