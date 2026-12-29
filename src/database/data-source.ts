@@ -13,6 +13,8 @@ import { RestoreWorkspaceOwnerIndex1798352881098 } from './migrations/1798352881
 import { ProjectEntity } from '../projects/entities/project.entity.js';
 import { CreateProjectsTable1798459131079 } from './migrations/1798459131079-CreateProjectsTable.js';
 import { AddCreatedByToProjects1798487325655 } from './migrations/1798487325655-AddCreatedByToProjects.js';
+import { TaskEntity } from '../tasks/entities/task.entity.js';
+import { CreateTasksTable1798576617265 } from './migrations/1798576617265-CreateTasksTable.js';
 
 
 export default new DataSource({
@@ -28,7 +30,8 @@ export default new DataSource({
     RefreshTokenEntity,
     WorkspaceEntity,
     WorkspaceMemberEntity,
-    ProjectEntity
+    ProjectEntity,
+    TaskEntity
   ],
   migrations: [
     CreateUsers1798117318189,
@@ -38,6 +41,7 @@ export default new DataSource({
     UpdateWorkspaceMemberRoleDefault1798303426885,
     RestoreWorkspaceOwnerIndex1798352881098,
     CreateProjectsTable1798459131079,
-    AddCreatedByToProjects1798487325655
+    AddCreatedByToProjects1798487325655,
+    CreateTasksTable1798576617265
   ]
 });

@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { RefreshTokenEntity, type RefreshTokenEntity as RefreshTokenEntityType } from "../../refresh-tokens/entities/refresh-token.entity.js";
 import { WorkspaceMemberEntity, type WorkspaceMemberEntity as WorkspaceMemberEntityType } from "../../workspaces/entities/workspace-member.entity.js";
 
@@ -42,4 +42,10 @@ export class UserEntity {
 
   @OneToMany(() => WorkspaceMemberEntity, (workspaceMember) => workspaceMember.user)
   workspace_members: WorkspaceMemberEntityType[];
+
+  @DeleteDateColumn({
+    type: 'timestamptz',
+    nullable: true
+  })
+  deleted_at: Date | null;
 }

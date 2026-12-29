@@ -59,7 +59,7 @@ export class ProjectsService {
       id: project.id,
       name: project.name,
       description: project.description,
-      created_by: project.created_by?.username,
+      created_by: project.created_by.username,
       created_at: project.created_at,
       updated_at: project.updated_at
     }));
@@ -75,7 +75,7 @@ export class ProjectsService {
       id: project.id,
       name: project.name,
       description: project.description,
-      created_by: project.created_by?.username,
+      created_by: project.created_by.username,
       created_at: project.created_at,
       updated_at: project.updated_at
     };
@@ -98,7 +98,7 @@ export class ProjectsService {
       id: updatedProject.id,
       name: updatedProject.name,
       description: updatedProject.description,
-      created_by: updatedProject.created_by?.username,
+      created_by: updatedProject.created_by.username,
       created_at: updatedProject.created_at,
       updated_at: updatedProject.updated_at,
     };
