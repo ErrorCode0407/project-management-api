@@ -17,19 +17,18 @@ export class WorkspaceRolesGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
 
-    if (!requiredRoles) return true;
-
     const request = context.switchToHttp().getRequest();
     const userId = request.user.sub;
     const workspaceId = request.params.workspaceId;
 
     const workspace = await this.workspacesService.findWorkspaceById(workspaceId);
-
     const requesterMembership = await this.workspacesService.findMembership(workspace.id, userId);
 
     if (!requesterMembership) {
       throw new ForbiddenException('You are not a member of this workspace.');
     }
+
+    if (!requiredRoles) return true;
 
     if (!requiredRoles.includes(requesterMembership.role)) {
       throw new ForbiddenException('You do not have permission.');

@@ -12,6 +12,7 @@ import { UpdateWorkspaceMemberRoleDefault1798303426885 } from './migrations/1798
 import { RestoreWorkspaceOwnerIndex1798352881098 } from './migrations/1798352881098-RestoreWorkspaceOwnerIndex.js';
 import { ProjectEntity } from '../projects/entities/project.entity.js';
 import { CreateProjectsTable1798459131079 } from './migrations/1798459131079-CreateProjectsTable.js';
+import { AddCreatedByToProjects1798487325655 } from './migrations/1798487325655-AddCreatedByToProjects.js';
 
 
 export default new DataSource({
@@ -36,6 +37,7 @@ export default new DataSource({
     CreateWorkspacesAndWorkspaceMembers1798286273488,
     UpdateWorkspaceMemberRoleDefault1798303426885,
     RestoreWorkspaceOwnerIndex1798352881098,
-    CreateProjectsTable1798459131079
+    CreateProjectsTable1798459131079,
+    AddCreatedByToProjects1798487325655
   ]
 });

@@ -15,6 +15,7 @@ import { UsersModule } from '../users/users.module.js';
       WorkspaceMemberEntity
     ]),
     UsersModule
-  ]
+  ],
+  exports: [WorkspacesService]
 })
 export class WorkspacesModule {}

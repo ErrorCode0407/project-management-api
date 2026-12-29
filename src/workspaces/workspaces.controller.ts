@@ -9,7 +9,6 @@ import { WorkspaceRole } from './enums/workspace-role.enum.js';
 import { WorkspaceRolesGuard } from '../common/guards/workspace-roles.guard.js';
 
 @Controller('workspaces')
-@UseGuards(WorkspaceRolesGuard)
 export class WorkspacesController {
   constructor(private readonly workspacesService: WorkspacesService) { };
 
@@ -21,6 +20,7 @@ export class WorkspacesController {
     return this.workspacesService.createWorkspace(req.user, createWorkspaceDto);
   };
 
+  @UseGuards(WorkspaceRolesGuard)
   @WorkspaceRoles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN)
   @Post(':workspaceId/members')
   addMember(
@@ -28,9 +28,10 @@ export class WorkspacesController {
     @Req() req: AuthenticatedRequest,
     @Body() addMemberDto: AddMemberDto
   ) {
-    return this.workspacesService.addMember(req.user, workspaceId, addMemberDto)
-  }
+    return this.workspacesService.addMember(req.user, workspaceId, addMemberDto);
+  };
 
+  @UseGuards(WorkspaceRolesGuard)
   @WorkspaceRoles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN)
   @Patch(':workspaceId/members/:targetUserId/role')
   updateMemberRole(
@@ -39,17 +40,19 @@ export class WorkspacesController {
     @Body() updateMemberRole: UpdateMemberRoleDto,
     @Req() req: AuthenticatedRequest,
   ){
-    return this.workspacesService.updateMemberRole(req.user, workspaceId, targetUserId, updateMemberRole)
-  }
+    return this.workspacesService.updateMemberRole(req.user, workspaceId, targetUserId, updateMemberRole);
+  };
 
+  @UseGuards(WorkspaceRolesGuard)
   @Delete(':workspaceId/members/me')
   leaveWorkspace(
     @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
     @Req() req: AuthenticatedRequest,
   ){
-    return this.workspacesService.leaveWorkspace(req.user , workspaceId)
-  }
+    return this.workspacesService.leaveWorkspace(req.user , workspaceId);
+  };
 
+  @UseGuards(WorkspaceRolesGuard)
   @WorkspaceRoles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN)
   @Delete(':workspaceId/members/:targetUserId')
   removeMember(
@@ -57,6 +60,6 @@ export class WorkspacesController {
     @Param('targetUserId', ParseUUIDPipe) targetUserId: string,
     @Req() req: AuthenticatedRequest,
   ){
-    return this.workspacesService.removeMember(req.user, workspaceId, targetUserId)
-  }
+    return this.workspacesService.removeMember(req.user, workspaceId, targetUserId);
+  };
 }
