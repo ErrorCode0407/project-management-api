@@ -15,6 +15,7 @@ import { UsersModule } from '../users/users.module.js';
     ]),
     WorkspacesModule,
     UsersModule
-  ]
+  ],
+  exports: [ProjectsService]
 })
 export class ProjectsModule {}

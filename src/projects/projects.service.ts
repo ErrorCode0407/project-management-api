@@ -89,7 +89,7 @@ export class ProjectsService {
     const project = await this.findProjectById(workspaceId, projectId);
 
     project.name = updateProjectDto.name ?? project.name;
-    project.description = updateProjectDto.description ?? project.description;
+    if (updateProjectDto.description !== undefined) project.description = updateProjectDto.description;
 
     const updatedProject = await this.projectRepository.save(project);
 

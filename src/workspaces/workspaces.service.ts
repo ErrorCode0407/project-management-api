@@ -129,9 +129,14 @@ export class WorkspacesService {
     // if member still exist in this workspace 
     if (!targetUserMembership) throw new NotFoundException('user was not found in this workspace.');
 
+    // if target user is owner
+    if (targetUserMembership.role === WorkspaceRole.OWNER){
+      throw new BadRequestException("You do not have permission to change owner role.");
+    }
+
     // if the member role is already the same
     if (targetUserMembership.role === updateMemberRoleDto.role){
-      throw new BadRequestException('this user already have the same role.')
+      throw new BadRequestException('this user already have the same role.');
     }
 
     // if requester role is admin
